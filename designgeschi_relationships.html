@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Designgeschichte</title>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+@font-face {
+  font-family: "Charter";
+  src: url("fonts/Charter-Regular.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+body {
+  margin: 0px;
+  font-family: Arial, sans-serif;
+}
+
+.titel {
+  padding: 28px;
+  text-align: left;
+}
+
+h1 {
+  font-size: 36px;
+  line-height: 1.2;
+  margin: 0;  
+  font-family: Charter, serif;  
+
+}
+
+.filters {
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 99999;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-left: 28px;
+  padding-bottom:28px;
+}
+
+.filter-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.filter-left-2 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.filter-right {
+  display: flex;
+  gap: 14px;
+  padding: 4px 8px;
+}
+
+.text-nav-button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  font-family: Charter, serif;
+}
+
+.text-nav-button:hover {
+  font-style: italic;
+}
+
+button {
+  border: 1px solid black;
+  background: white;
+  padding: 5px 10px;
+  cursor: pointer;
+  margin: 2px;
+
+}
+
+button.active {
+  background: black;
+  color: white;
+}
+
+#relationshipLayer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.item-inner {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.item:hover .item-inner {
+  overflow: visible;
+}
+
+.row.hidden,
+.detail-view.hidden {
+  display: none;
+}
+
+.rows-wrap {
+  width: 100%;
+  position: relative;
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  gap: 0;
+  overflow: visible;
+  margin-bottom: 0px;
+  position: relative;
+  overflow-anchor: none;
+}
+
+.row:hover {
+  z-index: 1000;
+}
+
+.item {
+  margin-top: 32px;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 20px;
+  max-height: 900px;
+  padding: 8px;
+  border: 1px solid black;
+  transition: flex 1s ease-in-out;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.item:hover {
+  flex: 20;
+  z-index: 200;
+  background-color: rgb(255, 255, 255);
+  overflow: visible;
+  font-size: 16px;
+  max-height: none;
+}
+
+.frame-number {
+  position: absolute;
+  top: -28px;
+  left: -1px;
+  width: calc(100% + 2px);
+  height: 28px;
+  border: 1px solid black;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  z-index: 500;
+  font-family: Charter, serif;
+}
+
+.item:hover .frame-number {
+  background-color: rgb(0, 0, 0);
+  color: rgb(255, 255, 255);
+}
+
+.notizen {
+  background: rgb(249, 255, 254);
+}
+
+.assignment {
+  background: white;
+  z-index: 100;
+}
+
+.corner {
+  position: absolute;
+  top: 10px;
+  bottom: auto;
+  width: 200px;
+  font-size: 4px;
+  line-height: 1.1;
+  text-align: left;
+  z-index: 2;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.item img {
+  width: 50px;
+  height: auto;
+  display: block;
+  transition: width 0.8s ease;
+  margin-top: 20px;
+}
+
+.item:hover img {
+  width: min(600px, 30vw);
+}
+
+.main-text {
+  width: 100%;
+  font-size: 6px;
+  line-height: 1.4;
+  opacity: 1;
+  overflow-wrap: break-word;
+  margin-top: 20px;
+  font-family: "Charter", serif;
+}
+
+.item:hover .corner {
+  font-size: 10px;
+}
+
+.item:hover .main-text {
+  font-size: 16px;
+}
+
+
+.detail-overlay.hidden {
+  display: none;
+}
+
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.96);
+  z-index: 99999;
+  overflow-y: auto;
+  padding: 30px;
+}
+
+.overlay-close {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid black;
+  background: white;
+  font-size: 24px;
+  line-height: 1;
+  z-index: 100000;
+}
+
+.detail-view {
+  padding: 30px;
+}
+
+
+
+.detail-item {
+  border: 1px solid rgba(0, 0, 0, 0);
+  padding: 25px;
+  width: 1000px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0);
+  position: relative;
+
+}
+
+.detail-item.notizen {
+  background: rgb(255, 255, 255);
+}
+
+.detail-number {
+  border: 1px solid black;
+  padding: 8px;
+  display: inline-block;
+  margin-bottom: 20px;
+  background: black;
+  color: white;
+}
+
+.detail-corner {
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 20px;
+}
+
+.detail-image img {
+  max-width: 600px;
+  height: auto;
+  display: block;
+  margin-bottom: 25px;
+}
+
+.detail-text {
+  font-family: "Charter", serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.back-button {
+  margin-bottom: 20px;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-rows: 1fr 260px;
+  gap: 10px;
+  align-items: start;
+}
+
+.detail-related {
+  position: sticky;
+  top: 20px;
+  margin-top: -24px;
+}
+
+.detail-related-title {
+  font-size: 14px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.related-card {
+  border: 1px solid black;
+  padding: 10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  background: white;
+}
+
+.related-card.notizen {
+  background: rgb(255, 255, 255);
+}
+
+.related-number {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.related-label {
+  display: inline-block;
+  font-size: 14px;
+  font-family: "Charter", serif;
+  padding: 5px 8px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.related-label.purple {
+  background: #F3E8FF;
+  color: #6D28D9;
+}
+
+.related-label.blue {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.related-label.orange {
+  background: #FFEDD5;
+  color: #C2410C;
+}
+
+.related-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 8px;
+}
+
+.related-text {
+  font-family: "Charter", serif;
+  font-size: 14px;
+  line-height: 1.3;
+  margin-top: 8px;
+}
+
+.relationship-legend {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.relationship-legend.hidden {
+  display: none;
+}
+
+.title-screen {
+  width: 100%;
+  min-height: 70vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.title-screen img {
+  max-width: 60vw;
+  max-height: 70vh;
+  height: auto;
+  display: block;
+}
+.text-page {
+  max-width: 1060px;
+  margin: 80px auto;
+  font-family: "Helvetica", sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.text-page h1 {
+  font-family: Arial, sans-serif;
+  font-size: 18px;
+  margin-bottom: 30px;
+}
+
+.text-page ul {
+  padding-left: 22px;
+}
+
+.text-page li {
+  margin-bottom: 12px;
+}
+.toggle-button {
+  position: relative;
+
+  width: 46px;
+  height: 24px;
+
+  border-radius: 999px;
+  border: 1px solid black;
+
+  background: white;
+
+  padding: 0;
+
+  transition: 0.2s ease;
+}
+
+.toggle-button::after {
+  content: "";
+
+  position: absolute;
+
+  top: 2px;
+  left: 2px;
+
+  width: 18px;
+  height: 18px;
+
+  border-radius: 50%;
+  background: black;
+
+  transition: 0.2s ease;
+}
+
+.toggle-button.active {
+  background: black;
+}
+
+.toggle-button.active::after {
+  left: 24px;
+  background: white;
+}
+.relationship-toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.relationship-label {
+  font-size: 14px;
+  opacity: 0.6;
+  font-family: Charter, serif;
+}
+</style>
+</head>
+
+<body>
+
+<div class="titel"> 
+<h1>Natis designkanonische Aufbereitung von Design(ing) History – Überblick Designgeschichte und -theorie</h1>
+</div>
+<svg id="relationshipLayer"></svg>
+
+<div class="filters">
+
+  <div class="filter-left-2">
+    <div class="filter-left">
+      <button id="btnNotizen">Notizen</button>
+      <button id="btnAssignments" class="active">Assignments</button> 
+    </div>
+      <div class="relationship-toggle-wrap">
+        <span class="relationship-label">
+          Relationships
+        </span>
+      
+        <button
+          id="btnRelationships"
+          class="toggle-button"
+        ></button>
+      </div>
+    
+     
+    
+      <div id="relationshipLegend" class="relationship-legend hidden">
+        <span class="related-label purple">semantisch</span>
+        <span class="related-label blue">geschichtlich</span>
+        <span class="related-label orange">chronologisch</span>
+      </div>
+    </div>
+
+   
+   <div class="filter-right">
+      <button class="text-nav-button" id="btnAbout">About</button>
+      <button class="text-nav-button" id="btnSources">Sources</button>
+    </div>
+  </div>
+
+<div class="rows-wrap">
+  <div class="row hidden" id="notizenRow"></div>
+  <div class="row" id="assignmentRow"></div>
+</div>
+<div id="textOverlay" class="detail-overlay hidden">
+    <button class="overlay-close" onclick="closeTextOverlay()">×</button>
+    <div id="textOverlayContent" class="text-page"></div>
+  </div>
+<div id="detailOverlay" class="detail-overlay hidden">
+    <button class="overlay-close" onclick="closeDetail()">×</button>
+    <div id="detailView" class="detail-view"></div>
+  </div>
+
+<script>
+let allItems = [];
+
+let showNotizen = false;
+let showAssignments = true;
+let showRelationships = false;
+let hoveredRelationshipItem = null;
+
+ Papa.parse("designgeschi_v2_relationships_labels.csv", {
+  download: true,
+  header: true,
+  skipEmptyLines: true,
+
+  complete: function(results) {
+    allItems = results.data;
+    updateButtons();
+    renderItems();
+  }
+});
+
+function normalizeTag(tag) {
+  tag = String(tag).trim().toLowerCase();
+
+  if (tag === "notizen") return "notizen";
+  if (tag === "assignment" || tag === "assignments") return "assignment";
+
+  return tag;
+}
+
+function renderItems() {
+  const notizenRow = document.getElementById("notizenRow");
+  const assignmentRow = document.getElementById("assignmentRow");
+
+  if (!showNotizen && !showAssignments) {
+  btnRelationships.style.display = "none";
+  clearRelationships();
+
+  assignmentRow.classList.remove("hidden");
+  assignmentRow.innerHTML = `
+    <div class="title-screen">
+      <img src="images/designgeschi_titleblatt.png" alt="Designgeschichte Titelblatt">
+   <div class="title-text">
+      Diese Website ist meine Aufbereitung des Seminars Designgeschichte und basiert auf Assignment 40. Da das Seminar nicht chronologisch, sondern themenzentriert aufgebaut ist, greift diese Darstellung genau diese Struktur auf. Statt einer linearen Zeitleiste entstehen Verbindungen zwischen Inhalten, Positionen und Beispielen.
+
+Die einzelnen Einträge sind über unterschiedliche Beziehungsebenen miteinander verknüpft: semantische, zeitliche, historische und persönliche Bezüge machen sichtbar, wie sich Themen gegenseitig beeinflussen, wiederholen oder weiterentwickeln. Dadurch entsteht ein Netzwerk aus Ideen und Diskursen anstelle einer festen Abfolge von Ereignissen.
+
+Das Seminar selbst untersucht anhand von Thesen wie »Gutes Design ist funktional« unterschiedliche Perspektiven auf zentrale Begriffe und Positionen der Designgeschichte. Diese Visualisierung versucht, diese Offenheit und Vielschichtigkeit aufzugreifen und als navigierbares Beziehungsgeflecht erfahrbar zu machen.
+
+    </div>
+  </div>
+;
+    </div>
+  `;
+
+  return;
+} else {
+  btnRelationships.style.display = "inline-block";
+}
+
+
+  const detailView = document.getElementById("detailView");
+
+  clearRelationships();
+
+  detailView.classList.add("hidden");
+  notizenRow.innerHTML = "";
+  assignmentRow.innerHTML = "";
+
+  notizenRow.classList.toggle("hidden", !showNotizen);
+  assignmentRow.classList.toggle("hidden", !showAssignments);
+
+  allItems.forEach(item => {
+    const tag = normalizeTag(item.tag);
+
+    if (tag === "notizen" && showNotizen) {
+      notizenRow.appendChild(createItem(item, tag));
+    }
+
+    if (tag === "assignment" && showAssignments) {
+      assignmentRow.appendChild(createItem(item, tag));
+    }
+  });
+}
+
+function createItem(item, tag) {
+  const div = document.createElement("div");
+  div.className = "item " + tag;
+  div.dataset.id = String(item.id || "").trim();
+
+  const photo = String(item.photo || "").trim();
+
+  div.innerHTML = `
+    <div class="frame-number" data-tooltip="${item.corner_text || ""}">
+      ${item.number || ""}
+    </div>
+
+    <div class="item-inner">
+      <div class="corner">${item.corner_text || ""}</div>
+
+      <div class="image-wrap">
+        ${photo ? `<img src="images/${photo}" alt="">` : ""}
+      </div>
+
+      <div class="main-text">${item.main_text || ""}</div>
+    </div>
+  `;
+
+  div.addEventListener("mouseenter", function() {
+  if (!showRelationships) return;
+
+  hoveredRelationshipItem = item;
+  startRelationshipTracking(item);
+});
+
+div.addEventListener("mouseleave", function() {
+  hoveredRelationshipItem = null;
+  stopRelationshipTracking();
+  clearRelationships();
+});
+
+
+
+  div.onclick = function() {
+    showDetail(item, tag);
+  };
+
+  return div;
+}
+
+function getRelationshipIds(value) {
+  return String(value || "")
+    .split(";")
+    .map(id => id.trim())
+    .filter(Boolean);
+}
+
+function showItemRelationships(item) {
+  clearRelationships();
+
+  const source = document.querySelector(`.item[data-id="${item.id}"]`);
+  if (!source) return;
+
+  const semantic = getRelationshipIds(item.rel_semantisch);
+  const semanticLabels = getRelationshipLabels(item.rel_semantisch_text);
+
+  const historical = getRelationshipIds(item.rel_geschichtlich);
+  const historicalLabels = getRelationshipLabels(item.rel_geschichtlich_text);
+
+  const chronological = getRelationshipIds(item.rel_chronologisch);
+  const chronologicalLabels = getRelationshipLabels(item.rel_chronologisch_text);
+
+  semantic.forEach((id, index) => {
+    markRelationship(source, id, "purple", "semantic", semanticLabels[index]);
+  });
+
+  historical.forEach((id, index) => {
+    markRelationship(source, id, "blue", "historical", historicalLabels[index]);
+  });
+
+  chronological.forEach((id, index) => {
+    markRelationship(source, id, "orange", "chronological", chronologicalLabels[index]);
+  });
+}
+
+function markRelationship(source, targetId, color, type, label) {
+  const target = document.querySelector(`.item[data-id="${targetId}"]`);
+  if (!target) return;
+
+  drawRelationshipLine(source, target, color, type, label);
+}
+
+function addOutline(element, color) {
+  const current = element.dataset.relationshipShadows || "";
+  const count = current ? current.split(",").length : 0;
+  const size = 4 + count * 4;
+  const newShadow = `0 0 0 ${size}px ${color}`;
+
+  element.dataset.relationshipShadows = current
+    ? current + "," + newShadow
+    : newShadow;
+
+  element.style.boxShadow = element.dataset.relationshipShadows;
+}
+function drawRelationshipLine(source, target, color, type, label) {
+  const svg = document.getElementById("relationshipLayer");
+
+  const sourceRect = source.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+
+  const x1 = sourceRect.left + sourceRect.width / 2;
+  const y1 = sourceRect.top;
+
+  const x2 = targetRect.left + targetRect.width / 2;
+  const y2 = targetRect.top;
+
+  const curveHeight = Math.max(
+    70,
+    Math.abs(x2 - x1) * 0.2
+  );
+
+const dx = x2 - x1;
+
+const cx1 = x1 + dx * 0.01;
+const cy1 = y1 - curveHeight;
+
+const cx2 = x1 + dx * 0.99;
+const cy2 = y2 + curveHeight;
+
+  const path = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "path"
+  );
+
+  path.setAttribute(
+    "d",
+    `M ${x1} ${y1}
+     C ${cx1} ${cy1},
+       ${cx2} ${cy2},
+       ${x2} ${y2}`
+  );
+
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", color);
+  path.setAttribute("stroke-width", "2.5");
+  path.setAttribute("opacity", "0.85");
+  path.setAttribute("stroke-linecap", "round");
+
+  svg.appendChild(path);
+
+  const dotRadius = 4;
+
+  const startDot = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "circle"
+  );
+
+  startDot.setAttribute("cx", x1);
+  startDot.setAttribute("cy", y1);
+  startDot.setAttribute("r", dotRadius);
+  startDot.setAttribute("fill", color);
+
+  svg.appendChild(startDot);
+
+  const endDot = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "circle"
+  );
+
+  endDot.setAttribute("cx", x2);
+  endDot.setAttribute("cy", y2);
+  endDot.setAttribute("r", dotRadius);
+  endDot.setAttribute("fill", color);
+
+  svg.appendChild(endDot);
+
+  if (!label) return;
+
+  const pillColors = {
+    purple: "#F3E8FF",
+    blue: "#DBEAFE",
+    orange: "#FFEDD5"
+  };
+
+  const textColors = {
+    purple: "#6D28D9",
+    blue: "#1D4ED8",
+    orange: "#C2410C"
+  };
+
+  const t = 0.5;
+
+  const labelX =
+    Math.pow(1 - t, 3) * x1 +
+    3 * Math.pow(1 - t, 2) * t * cx1 +
+    3 * (1 - t) * Math.pow(t, 2) * cx2 +
+    Math.pow(t, 3) * x2;
+
+  const labelY =
+    Math.pow(1 - t, 3) * y1 +
+    3 * Math.pow(1 - t, 2) * t * cy1 +
+    3 * (1 - t) * Math.pow(t, 2) * cy2 +
+    Math.pow(t, 3) * y2;
+
+  const labelOffsetY = -10;
+
+  const text = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "text"
+  );
+
+  text.setAttribute("x", labelX);
+  text.setAttribute("y", labelY + labelOffsetY);
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("dominant-baseline", "middle");
+  text.setAttribute("font-size", "11");
+  text.setAttribute("font-family", "Charter");
+  text.setAttribute("fill", textColors[color] || "#000");
+
+  text.textContent = label;
+
+  svg.appendChild(text);
+
+  const bbox = text.getBBox();
+
+  const bg = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "rect"
+  );
+
+  const paddingX = 10;
+  const paddingY = 5;
+
+  bg.setAttribute("x", bbox.x - paddingX);
+  bg.setAttribute("y", bbox.y - paddingY);
+  bg.setAttribute("width", bbox.width + paddingX * 2);
+  bg.setAttribute("height", bbox.height + paddingY * 2);
+  bg.setAttribute("fill", pillColors[color] || "#eee");
+  bg.setAttribute("rx", "10");
+  bg.setAttribute("ry", "10");
+
+  svg.insertBefore(bg, text);
+}
+function clearRelationships() {
+  document.getElementById("relationshipLayer").innerHTML = "";
+
+  document.querySelectorAll(".item").forEach(item => {
+    item.style.boxShadow = "";
+    item.dataset.relationshipShadows = "";
+  });
+}
+
+function getRelatedItems(item) {
+  const relationships = [];
+
+  const types = [
+    {
+      ids: getRelationshipIds(item.rel_semantisch),
+      labels: getRelationshipLabels(item.rel_semantisch_text),
+      color: "purple",
+      type: "semantisch"
+    },
+    {
+      ids: getRelationshipIds(item.rel_geschichtlich),
+      labels: getRelationshipLabels(item.rel_geschichtlich_text),
+      color: "blue",
+      type: "geschichtlich"
+    },
+    {
+      ids: getRelationshipIds(item.rel_chronologisch),
+      labels: getRelationshipLabels(item.rel_chronologisch_text),
+      color: "orange",
+      type: "chronologisch"
+    }
+  ];
+
+  types.forEach(group => {
+    group.ids.forEach((id, index) => {
+      const relatedItem = allItems.find(i => String(i.id).trim() === id);
+
+      if (!relatedItem) return;
+
+      relationships.push({
+        item: relatedItem,
+        label: group.labels[index] || group.type,
+        color: group.color,
+        type: group.type
+      });
+    });
+  });
+
+  return relationships;
+}
+
+function createRelatedCards(item) {
+  const relatedItems = getRelatedItems(item);
+
+  if (!relatedItems.length) {
+    return `
+      <div class="detail-related">
+        <div class="detail-related-title">Beziehungen</div>
+        <div class="related-text">Keine Beziehungen eingetragen.</div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="detail-related">
+      <div class="detail-related-title">Beziehungen</div>
+
+      ${relatedItems.map(rel => {
+        const tag = normalizeTag(rel.item.tag);
+        const photo = String(rel.item.photo || "").trim();
+
+        return `
+          <div 
+            class="related-card ${tag}" 
+            data-related-id="${rel.item.id}"
+          >
+            <div class="related-label ${rel.color}">
+              ${rel.label}
+            </div>
+
+            <div class="related-number">
+              ${rel.item.number || ""}
+            </div>
+
+            ${photo ? `<img src="images/${photo}" alt="">` : ""}
+
+            <div class="related-text">
+              ${rel.item.corner_text || ""}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function activateRelatedCards() {
+  document.querySelectorAll(".related-card").forEach(card => {
+    card.onclick = function() {
+      const id = card.dataset.relatedId;
+      const item = allItems.find(i => String(i.id).trim() === id);
+
+      if (!item) return;
+
+      const tag = normalizeTag(item.tag);
+      showDetail(item, tag);
+    };
+  });
+}
+function showDetail(item, tag) {
+  clearRelationships();
+
+  const detailOverlay = document.getElementById("detailOverlay");
+  const detailView = document.getElementById("detailView");
+  const photo = String(item.photo || "").trim();
+
+  detailOverlay.classList.remove("hidden");
+  detailView.classList.remove("hidden");
+
+  detailView.innerHTML = `
+    <div class="detail-layout">
+      <div class="detail-item ${tag}">
+        <div class="detail-number">${item.number || ""}</div>
+        <div class="detail-corner">${item.corner_text || ""}</div>
+
+        <div class="detail-image">
+          ${photo ? `<img src="images/${photo}" alt="">` : ""}
+        </div>
+
+        <div class="detail-text">${item.main_text || ""}</div>
+      </div>
+
+      ${createRelatedCards(item)}
+    </div>
+  `;
+
+  activateRelatedCards();
+}
+
+function closeDetail() {
+  document.getElementById("detailOverlay").classList.add("hidden");
+  document.getElementById("detailView").innerHTML = "";
+}
+
+function updateButtons() {
+  document.querySelectorAll("button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  if (showNotizen) btnNotizen.classList.add("active");
+  if (showAssignments) btnAssignments.classList.add("active");
+  if (showRelationships) btnRelationships.classList.add("active");
+}
+
+btnNotizen.onclick = function() {
+  showNotizen = !showNotizen;
+
+  updateButtons();
+  renderItems();
+};
+
+btnAssignments.onclick = function() {
+  showAssignments = !showAssignments;
+
+  updateButtons();
+  renderItems();
+};
+
+
+btnRelationships.onclick = function() {
+  if (!showNotizen && !showAssignments) return;
+
+  showRelationships = !showRelationships;
+
+  if (!showRelationships) {
+    clearRelationships();
+  }
+
+  document
+    .getElementById("relationshipLegend")
+    .classList
+    .toggle("hidden", !showRelationships);
+
+  updateButtons();
+};
+
+window.addEventListener("resize", function() {
+  if (showRelationships && hoveredRelationshipItem) {
+    showItemRelationships(hoveredRelationshipItem);
+  }
+});
+
+window.addEventListener("scroll", function() {
+  if (showRelationships && hoveredRelationshipItem) {
+    showItemRelationships(hoveredRelationshipItem);
+  }
+});
+
+function getRelationshipLabels(value) {
+  return String(value || "")
+    .split("|")
+    .map(text => text.trim());
+}
+let relationshipAnimationFrame = null;
+
+function startRelationshipTracking(item) {
+  stopRelationshipTracking();
+
+  function update() {
+    if (hoveredRelationshipItem === item && showRelationships) {
+      showItemRelationships(item);
+      relationshipAnimationFrame = requestAnimationFrame(update);
+    }
+  }
+
+  update();
+}
+
+function stopRelationshipTracking() {
+  if (relationshipAnimationFrame) {
+    cancelAnimationFrame(relationshipAnimationFrame);
+    relationshipAnimationFrame = null;
+  }
+}
+btnAbout.onclick = function() {
+  openTextOverlay(`
+    <h1>About</h1>
+
+    <p>
+      Diese Website ist meine Aufbereitung des Seminars Designgeschichte
+      und basiert auf Assignment 40. Da das Seminar nicht chronologisch,
+      sondern themenzentriert aufgebaut ist, greift diese Darstellung genau
+      diese Struktur auf.
+    </p>
+
+    <p>
+      Statt einer linearen Zeitleiste entstehen Verbindungen zwischen
+      Inhalten, Positionen und Beispielen. Die einzelnen Einträge sind über
+      unterschiedliche Beziehungsebenen miteinander verknüpft: semantische,
+      zeitliche, historische und persönliche Bezüge machen sichtbar, wie sich
+      Themen gegenseitig beeinflussen, wiederholen oder weiterentwickeln.
+    </p>
+  `);
+};
+
+btnSources.onclick = function() {
+  openTextOverlay(`
+    <h1>Sources</h1>
+
+    <ul>
+      <li>Seminar Designgeschichte, Assignment 40</li>
+      <li>Eigene Notizen aus den Sitzungen</li>
+      <li>Videoinputs und Übungsmaterialien des Seminars</li>
+      <li>Verwendete Bild- und Textquellen siehe jeweilige Einträge</li>
+    </ul>
+  `);
+};
+
+function openTextOverlay(content) {
+  document.getElementById("textOverlayContent").innerHTML = content;
+  document.getElementById("textOverlay").classList.remove("hidden");
+}
+
+function closeTextOverlay() {
+  document.getElementById("textOverlay").classList.add("hidden");
+  document.getElementById("textOverlayContent").innerHTML = "";
+}
+</script>
+
+</body>
+</html>
